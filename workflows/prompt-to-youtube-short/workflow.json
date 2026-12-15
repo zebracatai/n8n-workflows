@@ -1,0 +1,2873 @@
+{
+  "name": "Create faceless YouTube Shorts from a prompt with Zebracat",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Create faceless YouTube Shorts from a prompt with Zebracat\n\n### How it works\nFor creators who want a Short from one idea, with a person approving every cost and every post. A form asks for the topic, language, length and footage, then offers Zebracat's voices and visual styles. Zebracat plans a vertical, narrated Short; the form shows the exact price and generates only after you approve it and only when it is at or under `maxUsd`. The last page plays the video, which stays a draft in Zebracat.\n\nWith `allowPublishing` on, a further page shows the YouTube channel connected in Zebracat, the privacy (`private` by default), time and time zone, and posts only when you press **Publish**. Every outcome is saved in an n8n Data Table.\n\n### Setup\n1. Make an API key at studio.zebracat.ai/developers. Add a **Header Auth** credential: name `X-API-KEY`, value your key. Bind it to the Zebracat nodes.\n2. Add a **Basic Auth** credential on **Describe your Short**: a username and password you choose. The form asks for them.\n3. In **Settings**, set `maxUsd`.\n4. Press **Test workflow** and fill in the form.\n\n### Customization\nTo post, connect YouTube in Zebracat (not in n8n) and set `allowPublishing` to true. The form's public address works only after you publish the workflow. Change `pollSeconds` and `maxPolls` to wait longer for long videos.",
+        "height": 1040,
+        "width": 560,
+        "color": 1
+      },
+      "id": "9dfff28c-9531-5759-b4f8-269892b81746",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1100,
+        -560
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Input\nThe form asks for the topic, language, length and footage, then offers Zebracat's voices and visual styles.",
+        "height": 420,
+        "width": 980,
+        "color": 7
+      },
+      "id": "96de5967-16d9-53b7-b36c-12973c1e406d",
+      "name": "Note: input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -500,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Settings: edit before the first run\n`maxUsd` above 0 lets the form spend from your API balance after you approve. `allowPublishing` true lets it post.",
+        "height": 300,
+        "width": 300,
+        "color": 3
+      },
+      "id": "797b08ac-e6e8-5224-95fb-9e084e503847",
+      "name": "Note: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -500,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Plan, approve, generate\nPlans the Short (free), reads the exact price, asks you to approve it, and generates only within `maxUsd` and after you said yes. Every request carries an Idempotency-Key.",
+        "height": 420,
+        "width": 2300,
+        "color": 7
+      },
+      "id": "716ad188-4a3f-5551-b47c-690f2e548206",
+      "name": "Note: generation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Wait\nChecks every `pollSeconds`. Generating takes a few minutes per minute of video.",
+        "height": 300,
+        "width": 700,
+        "color": 7
+      },
+      "id": "207a57d5-e1f3-5373-a2df-6a03f838ade9",
+      "name": "Note: monitoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2120,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Preview and publish\nShows the finished Short. With publishing on, shows the channel, privacy, time and time zone and posts only after you approve. A request is posted at most once.",
+        "height": 420,
+        "width": 2000,
+        "color": 7
+      },
+      "id": "23bea601-ea2e-560e-8f99-50498d15d265",
+      "name": "Note: publishing",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3620,
+        -460
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Results\nEvery outcome is saved in the Data Table named in `jobTable` and shown on the form's last page: not generated (and why), still being made, draft, sent, scheduled or not posted.",
+        "height": 420,
+        "width": 3500,
+        "color": 7
+      },
+      "id": "1ca9693c-b6c3-5dab-bc5c-3546a5b7b739",
+      "name": "Note: recovery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "Make a YouTube Short",
+        "formDescription": "Describe the Short. Next you pick a voice and a style, then you see the exact price before anything is spent.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "What is the Short about?",
+              "fieldName": "topic",
+              "fieldType": "textarea",
+              "placeholder": "Three surprising facts about octopuses",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Language (its English name, such as english or german)",
+              "fieldName": "language",
+              "fieldType": "text",
+              "defaultValue": "english",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Length in seconds",
+              "fieldName": "seconds",
+              "fieldType": "dropdown",
+              "defaultValue": "30",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "15"
+                  },
+                  {
+                    "option": "30"
+                  },
+                  {
+                    "option": "45"
+                  },
+                  {
+                    "option": "60"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Footage",
+              "fieldName": "footage",
+              "fieldType": "dropdown",
+              "defaultValue": "Let Zebracat choose",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Let Zebracat choose"
+                  },
+                  {
+                    "option": "AI video"
+                  },
+                  {
+                    "option": "AI images"
+                  },
+                  {
+                    "option": "Stock footage"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "zebracat-youtube-short",
+          "buttonLabel": "Next",
+          "appendAttribution": false
+        }
+      },
+      "id": "05c50007-85c6-5584-810c-9159e5651085",
+      "name": "Describe your Short",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        -460,
+        -200
+      ],
+      "webhookId": "13e67358-63f0-55f3-9092-a1463dc8a498"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "73daa192-5a8c-5bba-a2dd-5419eca9d4bf",
+              "name": "maxUsd",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "1e9edb2f-e623-5bf0-94dc-4f6f09c8d591",
+              "name": "allowPublishing",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "9ef90683-daf0-5dd3-8e9e-d5d26344e4dd",
+              "name": "youtubePrivacy",
+              "value": "private",
+              "type": "string"
+            },
+            {
+              "id": "ebffef3d-fe4b-5743-8bc9-ade1d1f418f9",
+              "name": "publishAt",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "5a64d40d-c923-53c6-9c8a-d3517107f892",
+              "name": "jobTable",
+              "value": "zebracat_shorts",
+              "type": "string"
+            },
+            {
+              "id": "0361a72d-e3b5-5df9-851d-230f2d3f2b98",
+              "name": "pollSeconds",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "f3337a2f-1a66-5c1c-98ce-c3e1920dab38",
+              "name": "maxPolls",
+              "value": 40,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d8f4843e-b89f-5345-ad1e-d11a7fcd0ca2",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -260,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "list",
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "61f7cef6-9366-5c11-a115-0ff5f7ceb073",
+      "name": "List data tables",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -60,
+        -200
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item that says whether the job table named in Settings exists yet.\nconst name = $('Settings').first().json.jobTable;\nreturn [{ json: { exists: $input.all().some((item) => item.json.name === name) } }];\n"
+      },
+      "id": "ccc59df6-8c66-555f-ba79-197457e6f2c3",
+      "name": "Find the job table",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        140,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e1623864-7f06-5e66-b895-31a00c0c540d",
+              "leftValue": "={{ $json.exists }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e9dba476-4978-5500-b648-96578fe13a2a",
+      "name": "Job table exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        340,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "={{ $('Settings').first().json.jobTable }}",
+        "columns": {
+          "column": [
+            {
+              "name": "request_id",
+              "type": "string"
+            },
+            {
+              "name": "topic",
+              "type": "string"
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "task_id",
+              "type": "string"
+            },
+            {
+              "name": "usd",
+              "type": "string"
+            },
+            {
+              "name": "approved_at",
+              "type": "string"
+            },
+            {
+              "name": "video_url",
+              "type": "string"
+            },
+            {
+              "name": "editor_url",
+              "type": "string"
+            },
+            {
+              "name": "project_id",
+              "type": "string"
+            },
+            {
+              "name": "scheduling_id",
+              "type": "string"
+            },
+            {
+              "name": "post_id",
+              "type": "string"
+            },
+            {
+              "name": "post_url",
+              "type": "string"
+            },
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8f859685-d92e-54d0-936a-76214494412a",
+      "name": "Create the job table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        340,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zebracat.ai/api/v1/public/voices?limit=50&fields=compact&language={{ encodeURIComponent(String($('Describe your Short').first().json.language || 'english').trim().toLowerCase()) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "9f6bb042-f680-599e-bf77-df8067e5390b",
+      "name": "List voices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        -200
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zebracat.ai/api/v1/public/visual_styles",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "dd7948bd-4e9b-5a78-bf3a-d76eff6f315d",
+      "name": "List visual styles",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        -200
+      ],
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// The voice and style lists from Zebracat become two dropdowns. A list that did not load leaves only\n// \"Let Zebracat choose\", so the form still works.\nconst CHOOSE = 'Let Zebracat choose';\nconst voiceAnswer = $('List voices').first().json;\nconst styleAnswer = $('List visual styles').first().json;\nconst voices = (Array.isArray(voiceAnswer.voices) ? voiceAnswer.voices : []).map((voice) => ({\n  id: voice.voice_id,\n  label: `${voice.name} (${[voice.accent, voice.gender].filter(Boolean).join(', ')})`,\n}));\nconst styles = [];\nfor (const [category, list] of Object.entries(styleAnswer)) {\n  if (!Array.isArray(list)) continue;\n  for (const style of list) {\n    if (style && style.id !== undefined && style.is_active !== false) styles.push({ id: style.id, label: `${style.name} (${category})` });\n  }\n}\nconst dropdown = (label, list) => ({\n  fieldLabel: label, fieldType: 'dropdown', requiredField: true, defaultValue: CHOOSE,\n  fieldOptions: { values: [{ option: CHOOSE }, ...list.map((item) => ({ option: item.label }))] },\n});\nreturn [{ json: { voices, styles, fields: [\n  dropdown('Voice', voices),\n  dropdown('Visual style (AI images and AI video)', styles),\n] } }];\n"
+      },
+      "id": "f698fd3a-3c1e-57cb-aac5-7a9d7e35893b",
+      "name": "Build the choices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        940,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.fields) }}",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 1,
+        "resumeUnit": "hours",
+        "options": {
+          "formTitle": "Voice and style",
+          "buttonLabel": "Plan my Short",
+          "formDescription": "The voice reads the script. The style sets the look of AI images and AI video."
+        }
+      },
+      "id": "5f49cfa6-5e63-5750-878d-807a7ad1dfd2",
+      "name": "Pick a voice and style",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1140,
+        -200
+      ],
+      "webhookId": "a776f856-2042-5179-82c7-4ef7ef4d7095"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turns the two form pages into one plan request, or a reason to stop before Zebracat is asked anything.\nconst form = $('Describe your Short').first().json;\nconst picks = $input.first().json;\nconst choices = $('Build the choices').first().json;\nconst text = (value) => (value === undefined || value === null ? '' : String(value).trim());\nconst FOOTAGE = { 'AI video': 'ai_video', 'AI images': 'ai_image_video', 'Stock footage': 'stock' };\n\nconst topic = text(form.topic);\nconst language = text(form.language).toLowerCase() || 'english';\nconst seconds = Number(form.seconds);\nlet error = '';\nif (!topic) error = 'Write what the Short is about.';\nelse if (![15, 30, 45, 60].includes(seconds)) error = 'Pick a length of 15, 30, 45 or 60 seconds.';\n\n// Faceless: a narrator's voice over the footage, nobody on camera. Vertical is the 9:16 Shorts format.\nconst options = { seconds, aspect: 'vertical', language, audio_mode: 'narration' };\nif (FOOTAGE[text(form.footage)]) options.media_type = FOOTAGE[text(form.footage)];\nconst body = { brief: topic, input_kind: 'idea', auto_generate: false, options };\nconst voice = choices.voices.find((item) => item.label === text(picks['Voice']));\nconst style = choices.styles.find((item) => item.label === text(picks['Visual style (AI images and AI video)']));\nif (voice) body.voice_id = voice.id;\nif (style) body.style_id = style.id;\n\nreturn [{ json: { valid: error === '', error, request_id: String($execution.id), topic, body,\n  planKey: `zebracat-short-${$execution.id}` } }];\n"
+      },
+      "id": "18a7fe23-6839-562f-be86-8ddcd07d21e3",
+      "name": "Check the request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5ef0022f-ce95-5b97-9d55-ec2a753e5eb4",
+              "leftValue": "={{ $json.valid }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "aed3e86e-2442-59e9-99e6-0bd885bc07d0",
+      "name": "Request OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.jobTable }}"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $json.request_id }}",
+            "topic": "={{ $json.topic }}",
+            "status": "planning"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "topic",
+              "displayName": "topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "b88966a6-52e7-57e4-923a-e31e1d5e0322",
+      "name": "Save the request",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1740,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $('Check the request').first().json.planKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Check the request').first().json.body) }}"
+      },
+      "id": "da57fb07-6342-59a5-8e8f-333abc505e65",
+      "name": "Plan the video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        -300
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.jobTable }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "request_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Check the request').first().json.request_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task_id": "={{ $json.task_id }}",
+            "status": "planning"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "task_id",
+              "displayName": "task_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "385e8916-5401-511c-995d-fc59cc20e2ae",
+      "name": "Save the job ID",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2140,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1ddda39-282b-5bde-a363-4e3e4a805720",
+              "name": "task_id",
+              "value": "={{ $('Plan the video').first().json.task_id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5ea93d35-0645-5e25-a99b-eda8867cf11c",
+      "name": "Remember the job",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2140,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Settings').first().json.pollSeconds }}",
+        "unit": "seconds"
+      },
+      "id": "1f86cf11-67ab-532d-8e3e-e38b55382f21",
+      "name": "Wait before checking",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        80
+      ],
+      "webhookId": "29160c54-2781-5cc3-93e4-4a1ddcc8128e"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos/{{ $json.task_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "806d8bfc-c590-51e1-9f1c-68a30b8814df",
+      "name": "Check the video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        80
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8ff5178e-dc23-5a94-87ac-4addecd7a834",
+                    "leftValue": "={{ $runIndex >= $('Settings').first().json.maxPolls }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "waited too long"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7f100aa3-8fd2-589b-a6e5-74369662097a",
+                    "leftValue": "={{ ['planning', 'generating', 'rendering'].includes($json.phase) }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "still working"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "087dcc4e-d23f-52ec-bd7e-907a95af2041",
+                    "leftValue": "={{ $json.phase }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "plan_ready"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "plan ready"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ff7d5da7-3ed6-5589-85cd-9323a5ce5ab6",
+                    "leftValue": "={{ $json.phase }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "completed"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "finished"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "63a0efa0-e4ac-5b50-bfa2-47dc6346d5ab",
+                    "leftValue": "={{ $json.phase }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "needs_input"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "needs an answer"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7cdb92b3-21d6-5773-8232-6e5d898db7ba",
+                    "leftValue": "={{ ['failed', 'cancelled'].includes($json.phase) }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4733ade0-f231-545e-a717-c54f621097fe",
+      "name": "Where is it?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2640,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos/{{ $json.task_id }}/plan",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "2df66a7d-2887-5454-845e-481dbfc3f154",
+      "name": "Read the plan",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2840,
+        -120
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos/{{ $('Check the video').last().json.task_id }}/quote",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "858b8e58-a394-5e5a-bbee-2cd0aefbcebc",
+      "name": "Get the price",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3040,
+        -120
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate only when the dollar price is known, the balance covers it and it is within Settings > maxUsd.\nconst settings = $('Settings').first().json;\nconst quote = $input.first().json;\nconst video = $('Check the video').last().json;\nconst plan = $('Read the plan').last().json;\nconst cents = (value) => Math.round(Number(value) * 100);\nconst limit = cents(settings.maxUsd);\nconst price = quote.usd === null || quote.usd === undefined ? NaN : cents(quote.usd);\nconst shown = `$${quote.usd} (${quote.credits} credits)`;\n\nlet reason = '';\nif (!(limit > 0)) reason = `Planned for ${shown}. Nothing spent: set maxUsd in Settings to generate.`;\nelse if (!Number.isFinite(price) || (price === 0 && quote.credits > 0)) reason = 'The dollar price is unknown, so the video was not generated.';\nelse if (quote.sufficient !== true) reason = `Your API balance does not cover ${shown}. Top up at https://studio.zebracat.ai/developers.`;\nelse if (price > limit) reason = `${shown} is over your limit of $${settings.maxUsd}. Raise maxUsd or shorten the video.`;\n\nreturn [{ json: { task_id: video.task_id, rev: plan.rev, usd: quote.usd, credits: quote.credits, why: quote.why,\n  editor_url: video.editor_url, approved: reason === '', reason } }];\n"
+      },
+      "id": "9aa33572-36ec-5dd6-8396-d0eb68a496e6",
+      "name": "Check the price",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3240,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ddb03c07-1f8b-5d1e-8d2b-98316e96cbe8",
+              "leftValue": "={{ $json.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0466337d-9d6a-59a3-aef1-c18325865c53",
+      "name": "Within your limit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3440,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos/{{ $json.task_id }}/generate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "=generate-{{ $json.task_id }}-{{ $json.rev }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ rev: $json.rev }) }}"
+      },
+      "id": "868187b9-282e-57a3-9288-274394a2804b",
+      "name": "Generate the video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        -120
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify([\n  { fieldType: 'html', html: '<p><strong>Price: $' + $json.usd + '</strong> (' + $json.credits + ' credits)</p><p>'\n    + String($json.why || '').split('<').join('&lt;') + '</p><p><a href=\"' + $json.editor_url\n    + '\" target=\"_blank\">See the plan in Zebracat</a> before you decide.</p>' },\n  { fieldLabel: 'Decision', fieldType: 'radio', requiredField: true,\n    fieldOptions: { values: [{ option: 'Generate it' }, { option: 'Do not generate' }] } },\n]) }}",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 1,
+        "resumeUnit": "hours",
+        "options": {
+          "formTitle": "Approve the price",
+          "buttonLabel": "Confirm",
+          "formDescription": "Nothing is spent unless you choose Generate it."
+        }
+      },
+      "id": "633e726c-f576-5983-b5ee-793a9f9045d6",
+      "name": "Approve the price",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3640,
+        -120
+      ],
+      "webhookId": "34f903cd-fc36-5807-8ff0-62c50880ce6b"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9136d28a-153b-59b8-a892-6b83c1f73bf8",
+              "leftValue": "={{ $json['Decision'] === 'Generate it' }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "dbd685bb-4af1-51a4-993f-14932101c206",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.jobTable }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "request_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Check the request').first().json.request_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "generating",
+            "usd": "={{ $('Check the price').last().json.usd }}",
+            "approved_at": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "usd",
+              "displayName": "usd",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "approved_at",
+              "displayName": "approved_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "d4db21a7-9a0b-5646-9a1c-d8394f88a8f7",
+      "name": "Save the approval",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4040,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1ddda39-282b-5bde-a363-4e3e4a805720",
+              "name": "task_id",
+              "value": "={{ $('Check the price').last().json.task_id }}",
+              "type": "string"
+            },
+            {
+              "id": "7d311257-9a13-50f2-a810-c90df4728049",
+              "name": "rev",
+              "value": "={{ $('Check the price').last().json.rev }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a846a411-6288-5f6d-8c3f-1fdfc03d731a",
+      "name": "Use the approved price",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4240,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.jobTable }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "request_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Check the request').first().json.request_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "draft",
+            "video_url": "={{ $json.video_url }}",
+            "editor_url": "={{ $json.editor_url }}",
+            "project_id": "={{ String($json.project_id || '') }}",
+            "message": "Saved as a draft in Zebracat."
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "video_url",
+              "displayName": "video_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "editor_url",
+              "displayName": "editor_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "project_id",
+              "displayName": "project_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "a8433627-a77d-599a-9bcf-df3ac1c052c0",
+      "name": "Save the draft",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        3040,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aafd8647-2561-5c50-be42-6361f5564adb",
+              "leftValue": "={{ $('Settings').first().json.allowPublishing === true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "575fab57-6607-5d0a-9fa9-ca3962f888c1",
+      "name": "Publishing on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<h2>Your Short is ready</h2><video src=\"{{ $('Check the video').last().json.video_url }}\" controls playsinline style=\"width:100%;max-height:70vh\"></video><p><a href=\"{{ $('Check the video').last().json.video_url }}\" target=\"_blank\">Open the video</a> or <a href=\"{{ $('Check the video').last().json.editor_url }}\" target=\"_blank\">edit it in Zebracat</a>.</p><p>It is saved as a draft in your Zebracat projects. Nothing was posted.</p>"
+      },
+      "id": "6672cf76-1384-5a78-8a57-23ed13de963d",
+      "name": "Show the preview",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3440,
+        460
+      ],
+      "webhookId": "1fc71ee7-7e49-56f1-92a9-ff7f22d040d9"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zebracat.ai/api/v1/public/scheduling/connected",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "7b1f1c55-eaeb-542e-bfd1-0ab4c56bbb4a",
+      "name": "Find your YouTube channel",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3440,
+        220
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// What the approval page shows: the channel, the privacy, the time with its time zone, and the video.\nconst s = $('Settings').first().json;\nconst answer = $input.first().json;\nconst video = $('Check the video').last().json;\nconst form = $('Describe your Short').first().json;\nconst esc = (value) => String(value === undefined || value === null ? '' : value).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('\"').join('&quot;');\nconst youtube = (answer.platforms || {}).youtube || {};\nconst details = youtube.details || {};\nconst channel = String(details.username || details.account_id || 'your YouTube channel');\nconst zone = $now.zoneName;\nconst privacy = ['private', 'unlisted', 'public'].includes(s.youtubePrivacy) ? s.youtubePrivacy : 'private';\n\nlet error = '';\nlet when = 'now';\nlet scheduleTime = null;\nconst publishAt = String(s.publishAt || '').trim();\nif (publishAt) {\n  const at = DateTime.fromISO(publishAt, { zone });\n  if (!at.isValid) error = `publishAt in Settings is not a date and time: ${publishAt}.`;\n  else if (at < $now.plus({ minutes: 2 })) error = 'publishAt in Settings has passed. Set a time at least two minutes ahead.';\n  else { scheduleTime = at.toISO(); when = at.toFormat('ccc d LLL yyyy, HH:mm'); }\n}\nif (youtube.connected !== true) error = 'No YouTube channel is connected to your Zebracat account. Connect one in Zebracat, then publish the draft from the editor.';\nelse if (youtube.needs_reauth || youtube.needs_reconnect) error = 'YouTube needs to be connected again in Zebracat before anything can be posted.';\n\nconst publishLabel = `Publish to ${channel} as ${privacy}`;\nconst fields = [\n  { fieldType: 'html', html: `<video src=\"${esc(video.video_url)}\" controls playsinline style=\"width:100%;max-height:60vh\"></video>`\n    + `<p>Channel: <strong>${esc(channel)}</strong><br>Privacy: <strong>${esc(privacy)}</strong><br>`\n    + `Time: <strong>${esc(when)}</strong> (${esc(zone)})</p>` },\n  { fieldLabel: 'Title', fieldType: 'text', requiredField: true, defaultValue: String(form.topic || '').slice(0, 100) },\n  { fieldLabel: 'Caption', fieldType: 'textarea', requiredField: true, defaultValue: String(form.topic || '').slice(0, 2200) },\n  { fieldLabel: 'Decision', fieldType: 'radio', requiredField: true,\n    fieldOptions: { values: [{ option: publishLabel }, { option: 'Keep it as a draft' }] } },\n];\nreturn [{ json: { ok: error === '', error, channel, privacy, when, zone, scheduleTime, publishLabel, fields } }];\n"
+      },
+      "id": "92eac098-30cd-5591-bdfa-a4ddf81dcf12",
+      "name": "Prepare the post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3640,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "477dbc52-91c9-51d6-9232-5479868407c5",
+              "leftValue": "={{ $json.ok }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "20b95783-983c-5f47-a4d0-d70e3acbee90",
+      "name": "Ready to post?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify($json.fields) }}",
+        "limitWaitTime": true,
+        "limitType": "afterTimeInterval",
+        "resumeAmount": 24,
+        "resumeUnit": "hours",
+        "options": {
+          "formTitle": "Publish your Short?",
+          "buttonLabel": "Confirm",
+          "formDescription": "Nothing is posted unless you choose to publish."
+        }
+      },
+      "id": "1fe64edd-b79a-5de1-a6b0-f75f101e33a4",
+      "name": "Approve the post",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        4040,
+        140
+      ],
+      "webhookId": "eb197b6c-0a16-5056-a171-122fa1866ea3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ecbff803-d0e4-5a63-90ad-363182ac0e7b",
+              "leftValue": "={{ $json['Decision'] === $('Prepare the post').first().json.publishLabel }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a910d52c-e0ed-53bc-a3cd-354ae69e7b57",
+      "name": "Publish it?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4240,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.jobTable }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "request_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Check the request').first().json.request_id }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "4ecbf561-ec8e-584f-ac17-fe2abb73d5db",
+      "name": "Read the request",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        4440,
+        60
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// A post has no Idempotency-Key, so the request's own row says whether it was already sent.\nconst row = $input.all().map((item) => item.json).find((item) => item.request_id) || {};\nreturn [{ json: { posted: Boolean(row.scheduling_id), scheduling_id: row.scheduling_id || '' } }];\n"
+      },
+      "id": "30463564-6827-5125-822a-e8e210d4de6f",
+      "name": "Posted before?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4640,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f035fdfe-87a2-5611-81a2-ff647e77ebb0",
+              "leftValue": "={{ !$json.posted }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b7775335-798a-50b7-a167-6c120952f20f",
+      "name": "Not posted yet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4840,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.zebracat.ai/api/v1/public/scheduling/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify(Object.assign({ platforms: ['youtube'], video_url: $('Check the video').last().json.video_url, caption: $('Approve the post').first().json['Caption'], title: $('Approve the post').first().json['Title'], platform_options: { youtube: { privacy_status: $('Prepare the post').first().json.privacy } } }, $('Check the video').last().json.project_id ? { project_id: $('Check the video').last().json.project_id } : {}, $('Prepare the post').first().json.scheduleTime ? { schedule_time: $('Prepare the post').first().json.scheduleTime } : {})) }}"
+      },
+      "id": "9aae2537-12bd-5a71-b619-ffa174ad189e",
+      "name": "Post to YouTube",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5040,
+        -20
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "// One line for the record from Zebracat's answer: sent, scheduled or not posted, and why.\nconst answer = $input.first().json;\nconst prep = $('Prepare the post').first().json;\nconst result = (answer.results || []).find((item) => item.platform === 'youtube') || {};\nconst sent = answer.success === true && result.success !== false;\nconst reason = result.error || (result.errors || []).join(' ') || answer.error || answer.message || 'no reason given';\nreturn [{ json: {\n  status: sent ? (prep.scheduleTime ? 'scheduled' : 'post_sent') : 'post_failed',\n  scheduling_id: String(answer.scheduling_id || ''),\n  post_id: String(result.post_id || ''),\n  post_url: String(result.url || ''),\n  message: sent\n    ? (prep.scheduleTime ? `Scheduled on ${prep.channel} for ${prep.when} (${prep.zone}) as ${prep.privacy}.`\n                         : `Sent to ${prep.channel} as ${prep.privacy}. YouTube can take a few minutes to show it.`)\n      + ` Scheduling ID ${answer.scheduling_id}.`\n    : `Not posted: ${reason} The Short stays a draft in Zebracat.`,\n} }];\n"
+      },
+      "id": "dc7fd5d3-1132-5390-993a-bbe6c3c361e8",
+      "name": "Read the post answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5240,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.jobTable }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "request_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Check the request').first().json.request_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "scheduling_id": "={{ $json.scheduling_id }}",
+            "post_id": "={{ $json.post_id }}",
+            "post_url": "={{ $json.post_url }}",
+            "message": "={{ $json.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "scheduling_id",
+              "displayName": "scheduling_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "post_id",
+              "displayName": "post_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "post_url",
+              "displayName": "post_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "2f5dd7c9-cfac-5ffa-8c7b-a4f34c024112",
+      "name": "Save the post",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5440,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "invalid",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "={{ $json.error }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "781194bd-2af8-5b0d-8272-af642984cfab",
+      "name": "Result: check your request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1740,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "={{ $json.error && $json.error.message ? $json.error.message : ($json.error || 'The request failed.') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b4dd756b-7950-5cf6-80a1-b7714d735d49",
+      "name": "Result: API error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2440,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "pending",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "Still being made. It will be in your Zebracat projects when it is finished. Nothing more is spent.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f999307e-d4e3-5e18-986c-808be8cf4696",
+      "name": "Result: still being made",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2640,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "needs_review",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "=The plan asks: {{ $json.question.question }} Answer it in Zebracat, then generate it there.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "69361ccb-ccf6-5f2d-b27b-87964f18c32b",
+      "name": "Result: needs an answer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2840,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "=The video {{ $json.phase }}: {{ $json.error ? ($json.error.message || $json.error.code) : 'no reason given' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e3a15b56-17b4-5be9-8ed7-bf10e9e6b5a5",
+      "name": "Result: failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3040,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "needs_review",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "={{ $json.reason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "812cd194-de60-55d7-9f69-f61cf88166b5",
+      "name": "Result: not approved",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3840,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "declined",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "You did not approve the price, so nothing was generated or spent. The plan stays in Zebracat.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0a152ddc-de0e-57fd-b03b-680b6eeeb18b",
+      "name": "Result: declined",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4040,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "draft",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "={{ $json.error ? (typeof $json.error === 'string' ? $json.error : ($json.error.message || 'The request failed.')) : 'Not posted.' }} The Short stays a draft in Zebracat.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "70ea4a08-5157-5b01-b057-554e965502ee",
+      "name": "Result: not posted",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4040,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "draft",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "Not posted. The Short stays a draft in Zebracat.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9b069bd1-6a83-5e38-a672-e78c02f71ee7",
+      "name": "Result: kept as a draft",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "post_sent",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "=This request was already posted (scheduling ID {{ $json.scheduling_id }}). Nothing was posted again.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "28a69af3-5078-5ac0-974f-20a8dd863c44",
+      "name": "Result: posted before",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5040,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "={{ $('Read the post answer').first().json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "={{ $('Read the post answer').first().json.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ad477f09-a048-52f4-b94b-c22a6b420d5a",
+      "name": "Result: posted",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5640,
+        -20
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cc37df81-07d0-5b9d-98b8-a99d627cdd28",
+              "name": "status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "9fcbc78c-6c96-5302-a24a-46a79a4c4d9b",
+              "name": "message",
+              "value": "={{ String($json.message || '').split('<').join('&lt;') }}",
+              "type": "string"
+            },
+            {
+              "id": "1c6eb9c6-f578-524d-92d7-e4226810b88b",
+              "name": "title",
+              "value": "={{ ({ invalid: 'Check your request', needs_review: 'Not generated', declined: 'Not generated', error: 'Something went wrong', pending: 'Still being made', draft: 'Saved as a draft', post_sent: 'Sent to YouTube', scheduled: 'Scheduled on YouTube', post_failed: 'Not posted' })[$json.status] || 'Finished' }}",
+              "type": "string"
+            },
+            {
+              "id": "1e84766c-b046-5771-ad30-0d03699ac855",
+              "name": "link",
+              "value": "={{ $('Check the video').isExecuted && $('Check the video').last().json.editor_url ? '<p><a href=\"' + $('Check the video').last().json.editor_url + '\" target=\"_blank\">Open it in Zebracat</a></p>' : '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0e080f6-765e-5e43-8a54-ec190824c72c",
+      "name": "The result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5640,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.jobTable }}"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "request_id",
+              "condition": "eq",
+              "keyValue": "={{ $('Check the request').first().json.request_id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "={{ $json.status }}",
+            "message": "={{ $json.message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1e0af757-3bf1-50ee-8e86-e512e22e41b2",
+      "name": "Write the result",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5840,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "showText",
+        "responseText": "=<h2>{{ $('The result').last().json.title }}</h2><p>{{ $('The result').last().json.message }}</p>{{ $('The result').last().json.link }}"
+      },
+      "id": "4e710f60-321d-57c8-a624-c202678ce1a9",
+      "name": "Show the result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        6040,
+        500
+      ],
+      "webhookId": "9daa3bcc-55db-52cb-a43c-f02324caaa7e"
+    }
+  ],
+  "connections": {
+    "Wait before checking": {
+      "main": [
+        [
+          {
+            "node": "Check the video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the video": {
+      "main": [
+        [
+          {
+            "node": "Where is it?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Where is it?": {
+      "main": [
+        [
+          {
+            "node": "Result: still being made",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait before checking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read the plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save the draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: needs an answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the plan": {
+      "main": [
+        [
+          {
+            "node": "Get the price",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the price": {
+      "main": [
+        [
+          {
+            "node": "Check the price",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the price": {
+      "main": [
+        [
+          {
+            "node": "Within your limit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Within your limit?": {
+      "main": [
+        [
+          {
+            "node": "Approve the price",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: not approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use the approved price": {
+      "main": [
+        [
+          {
+            "node": "Generate the video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate the video": {
+      "main": [
+        [
+          {
+            "node": "Wait before checking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe your Short": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "List data tables",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List data tables": {
+      "main": [
+        [
+          {
+            "node": "Find the job table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the job table": {
+      "main": [
+        [
+          {
+            "node": "Job table exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job table exists?": {
+      "main": [
+        [
+          {
+            "node": "List voices",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create the job table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create the job table": {
+      "main": [
+        [
+          {
+            "node": "List voices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List voices": {
+      "main": [
+        [
+          {
+            "node": "List visual styles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List visual styles": {
+      "main": [
+        [
+          {
+            "node": "Build the choices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the choices": {
+      "main": [
+        [
+          {
+            "node": "Pick a voice and style",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick a voice and style": {
+      "main": [
+        [
+          {
+            "node": "Check the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the request": {
+      "main": [
+        [
+          {
+            "node": "Request OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request OK?": {
+      "main": [
+        [
+          {
+            "node": "Save the request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: check your request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the request": {
+      "main": [
+        [
+          {
+            "node": "Plan the video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the video": {
+      "main": [
+        [
+          {
+            "node": "Save the job ID",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the job ID": {
+      "main": [
+        [
+          {
+            "node": "Remember the job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remember the job": {
+      "main": [
+        [
+          {
+            "node": "Wait before checking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve the price": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Save the approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: declined",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the approval": {
+      "main": [
+        [
+          {
+            "node": "Use the approved price",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the draft": {
+      "main": [
+        [
+          {
+            "node": "Publishing on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publishing on?": {
+      "main": [
+        [
+          {
+            "node": "Find your YouTube channel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show the preview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find your YouTube channel": {
+      "main": [
+        [
+          {
+            "node": "Prepare the post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: not posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the post": {
+      "main": [
+        [
+          {
+            "node": "Ready to post?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to post?": {
+      "main": [
+        [
+          {
+            "node": "Approve the post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: not posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve the post": {
+      "main": [
+        [
+          {
+            "node": "Publish it?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish it?": {
+      "main": [
+        [
+          {
+            "node": "Read the request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: kept as a draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the request": {
+      "main": [
+        [
+          {
+            "node": "Posted before?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Posted before?": {
+      "main": [
+        [
+          {
+            "node": "Not posted yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not posted yet?": {
+      "main": [
+        [
+          {
+            "node": "Post to YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: posted before",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to YouTube": {
+      "main": [
+        [
+          {
+            "node": "Read the post answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: not posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the post answer": {
+      "main": [
+        [
+          {
+            "node": "Save the post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the post": {
+      "main": [
+        [
+          {
+            "node": "Result: posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: posted": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: check your request": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: API error": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: still being made": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: needs an answer": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: failed": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: not approved": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: declined": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: not posted": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: kept as a draft": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: posted before": {
+      "main": [
+        [
+          {
+            "node": "The result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The result": {
+      "main": [
+        [
+          {
+            "node": "Write the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the result": {
+      "main": [
+        [
+          {
+            "node": "Show the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

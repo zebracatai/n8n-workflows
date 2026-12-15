@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Account, billing or a video that failed
+    url: mailto:support@zebracat.ai
+    about: Write to support; we need your account to look into it.

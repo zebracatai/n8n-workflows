@@ -1,0 +1,2022 @@
+{
+  "name": "Generate AI videos from Google Sheets and save them to Google Drive with Zebracat",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Make AI videos from Google Sheets and save them to Google Drive\n\n### How it works\nFor marketers and content teams who plan videos in a spreadsheet. Each run picks one row whose Status is `Ready` (or resumes a row that already has a Job ID), plans a short video from its Topic with Zebracat, reads the exact price, generates it only when the price is at or under `maxUsd`, saves the MP4 to a Drive folder and writes the Drive link, status and time back to the row. Rows are matched by their `ID` column, so sorting the sheet is safe.\n\nPlanning and the price are free. With `maxUsd` at 0 (the default) nothing is generated: the row gets its price and stops at `Needs review`.\n\n### Setup\n1. Make an API key at studio.zebracat.ai/developers. Add a **Header Auth** credential: name `X-API-KEY`, value your key. Bind it to the five Zebracat nodes.\n2. Bind Google Sheets and Google Drive credentials.\n3. In **Settings**, set the spreadsheet ID, sheet name, Drive folder ID and `maxUsd`.\n4. Sheet columns: ID, Topic, Language, DurationSeconds, Status, VideoURL, Job ID, Error, Updated At. The example CSV in the repository has three rows.\n5. Press **Test workflow**. Check the row and the Drive folder.\n\n### Customization\nTurn on the hourly trigger only after a test run. Change `pollSeconds` and `maxPolls` to wait longer for long videos.",
+        "height": 1040,
+        "width": 520,
+        "color": 1
+      },
+      "id": "09ded65e-c619-5115-a30b-333f4742482e",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Input\nReads every row, picks one: an unfinished row with a Job ID first (it resumes that job), then the first `Ready` row. Checks the ID, topic, language and length before anything is sent.",
+        "height": 560,
+        "width": 660,
+        "color": 7
+      },
+      "id": "bc5c9eb4-fa8c-5e9b-adf7-7a79fd529816",
+      "name": "Note: input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Settings: edit before the first run\n`maxUsd` above 0 lets the workflow spend from your API balance, up to that many dollars per video. 0 = plan and price only.",
+        "height": 300,
+        "width": 260,
+        "color": 3
+      },
+      "id": "5b6a04fb-f58a-53f3-9ca1-2b7909fca56e",
+      "name": "Note: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Plan, price, generate\nPlans the video (free), reads its exact price and generates only within `maxUsd`. Each request carries an Idempotency-Key, so a repeated run never pays twice.",
+        "height": 560,
+        "width": 1260,
+        "color": 7
+      },
+      "id": "e5b6b9fa-5250-53d7-829d-8bc4d5f49483",
+      "name": "Note: generation",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Wait and save\nChecks every `pollSeconds`. After `maxPolls` checks the row is marked `Pending` and the next run picks the same job up. A finished video already in the Drive folder is not uploaded again.",
+        "height": 560,
+        "width": 700,
+        "color": 7
+      },
+      "id": "f21c959f-18c6-5cb4-a396-e98a54681fa6",
+      "name": "Note: monitoring",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Results and errors\nEvery outcome is written to the row found by its ID: `Done` with the Drive link, `Pending`, `Needs review` (the reason is in Error) or `Error` (the API's message, never the key).",
+        "height": 420,
+        "width": 1980,
+        "color": 7
+      },
+      "id": "0f540c01-20f0-5e74-9da7-2aa06cb29d7a",
+      "name": "Note: recovery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        480,
+        340
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6981fe30-3c06-5e59-b908-b38727206b13",
+      "name": "Run once by hand",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "e8fa4834-9e99-50d4-9f4c-38379048e303",
+      "name": "Every hour (off until you turn it on)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -460,
+        600
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f9ad9f87-6caf-5e16-8a33-bdb6980e2dbd",
+              "name": "spreadsheetId",
+              "value": "paste-the-id-from-the-sheet-url",
+              "type": "string"
+            },
+            {
+              "id": "4652a773-a071-511e-86c6-3c851b1ed894",
+              "name": "sheetName",
+              "value": "Sheet1",
+              "type": "string"
+            },
+            {
+              "id": "3f4b1f93-7351-5208-bf5f-054c4b65b444",
+              "name": "driveFolderId",
+              "value": "paste-the-id-from-the-folder-url",
+              "type": "string"
+            },
+            {
+              "id": "842db92c-0ae9-54b1-b1d8-7e15fadd37c2",
+              "name": "maxUsd",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "637e7b62-9bc4-56b0-929e-da9c642aff57",
+              "name": "aspect",
+              "value": "vertical",
+              "type": "string"
+            },
+            {
+              "id": "be48ecde-2a3b-524c-9a51-188a6159a003",
+              "name": "pollSeconds",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "ab0dbcb4-b130-5a6a-8b7b-83199569e851",
+              "name": "maxPolls",
+              "value": 40,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cc785b52-1ed6-58ba-8604-3cd2f61ce3c2",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -120,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Settings').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.sheetName }}"
+        },
+        "options": {}
+      },
+      "id": "4fb1d39a-51a6-5699-a219-d7b57c4408b4",
+      "name": "Read the sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Picks one row to work on: first a row that already has a Job ID and is not finished (resume it), then the\n// first Ready row. Draft, Done, Error and Needs review rows are left alone. Checks the row before anything is sent.\nconst settings = $('Settings').first().json;\nconst rows = $input.all().map((item) => item.json);\nconst text = (value) => (value === undefined || value === null ? '' : String(value).trim());\n\nconst ids = rows.map((r) => text(r['ID'])).filter((id) => id !== '');\nconst resumable = ['Ready', 'Processing', 'Pending'];\nconst row =\n  rows.find((r) => text(r['Job ID']) !== '' && resumable.includes(text(r['Status']))) ||\n  rows.find((r) => text(r['Status']) === 'Processing') ||\n  rows.find((r) => text(r['Status']) === 'Ready');\nif (!row) return [];\n\nconst id = text(row['ID']);\nconst topic = text(row['Topic']);\nconst language = text(row['Language']).toLowerCase();\nconst seconds = Number(text(row['DurationSeconds']));\nlet error = '';\nif (id === '') error = 'ID is empty. Give every row a unique ID.';\nelse if (ids.filter((other) => other === id).length > 1) error = `ID ${id} is used by more than one row.`;\nelse if (topic === '') error = 'Topic is empty.';\nelse if (language === '') error = 'Language is empty. Use a language name such as English or German.';\nelse if (!Number.isInteger(seconds) || seconds < 1 || seconds > 600) {\n  error = 'DurationSeconds must be a whole number from 1 to 600.';\n}\n\n// The same row and inputs always give the same key, so a repeated run gets the same plan back instead of a new one.\nconst source = [settings.spreadsheetId, id, topic, language, seconds].join('|');\nlet hash = 5381;\nfor (let i = 0; i < source.length; i++) hash = ((hash * 33) ^ source.charCodeAt(i)) >>> 0;\n\nreturn [{ json: { id, topic, language, seconds, jobId: text(row['Job ID']), error,\n  planKey: `zebracat-sheets-${id}-${hash.toString(16)}` } }];\n"
+      },
+      "id": "fedccb82-1df7-55b7-a14e-7feb8f4c2c5d",
+      "name": "Pick the next row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        60,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ec9c2fd0-b4a2-55db-b48b-a2d832373d80",
+              "leftValue": "={{ $json.error }}",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0f7040b7-7703-5868-af4b-b32921a1b33c",
+      "name": "Row is valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ab5876ef-b73e-5d9e-ad09-b0a732a1c68d",
+              "leftValue": "={{ $json.jobId }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "219a7c37-a1ac-56bd-87ae-d8efdc939f5e",
+      "name": "Has a job ID?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "692fd763-24ca-52ff-a6ed-e28ea5c499be",
+              "name": "ID",
+              "value": "={{ $('Pick the next row').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6e7a93c2-7af9-517c-a26b-e6e3087f1c1b",
+              "name": "Status",
+              "value": "Processing",
+              "type": "string"
+            },
+            {
+              "id": "022ab8b0-ce15-528b-ba47-379550d6d3ba",
+              "name": "Error",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "1fb49e9e-728c-5b52-87a4-7a084342d148",
+              "name": "Updated At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "af9589cd-b2b1-5f46-8ae1-e9a65ea4e749",
+      "name": "Mark as processing",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Settings').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.sheetName }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Language",
+              "displayName": "Language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DurationSeconds",
+              "displayName": "DurationSeconds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VideoURL",
+              "displayName": "VideoURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job ID",
+              "displayName": "Job ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Error",
+              "displayName": "Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a098315f-cfad-5c92-9ba3-60ae7da6e729",
+      "name": "Claim the row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        720,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $('Pick the next row').first().json.planKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ brief: $('Pick the next row').first().json.topic, auto_generate: false, options: { seconds: $('Pick the next row').first().json.seconds, language: $('Pick the next row').first().json.language, aspect: $('Settings').first().json.aspect } }) }}"
+      },
+      "id": "cc992f83-78f7-55d1-8633-ec1ce7225a91",
+      "name": "Plan the video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        920,
+        160
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "692fd763-24ca-52ff-a6ed-e28ea5c499be",
+              "name": "ID",
+              "value": "={{ $('Pick the next row').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6e7a93c2-7af9-517c-a26b-e6e3087f1c1b",
+              "name": "Status",
+              "value": "Processing",
+              "type": "string"
+            },
+            {
+              "id": "022ab8b0-ce15-528b-ba47-379550d6d3ba",
+              "name": "Error",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "e319a20b-42aa-5fe1-9caa-d4bdfa871a8d",
+              "name": "Job ID",
+              "value": "={{ $json.task_id }}",
+              "type": "string"
+            },
+            {
+              "id": "ee0b32e2-802e-5c71-bc1d-8a729506b76c",
+              "name": "Updated At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5e7f9b67-7ff7-5991-9a5d-006486469d89",
+      "name": "Job ID to save",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Settings').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.sheetName }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Language",
+              "displayName": "Language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DurationSeconds",
+              "displayName": "DurationSeconds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VideoURL",
+              "displayName": "VideoURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job ID",
+              "displayName": "Job ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Error",
+              "displayName": "Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "468af729-1cb7-5c54-8c53-8cb15e8f4cf3",
+      "name": "Save the job ID",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1320,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "06f10f0a-d960-5de8-ac29-54a8b46871a5",
+              "name": "task_id",
+              "value": "={{ $json.jobId || $json['Job ID'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "da46d90e-5376-5e58-aee7-7a0311db9d24",
+      "name": "Remember the job",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1520,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ $('Settings').first().json.pollSeconds }}",
+        "unit": "seconds"
+      },
+      "id": "96ea8403-593f-5bec-a92e-74aeceb23334",
+      "name": "Wait before checking",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1800,
+        0
+      ],
+      "webhookId": "a8247591-4399-5188-8810-b4875cc1f4f3"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos/{{ $json.task_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "121e116d-bd18-5b67-830c-a9f20f5d4f51",
+      "name": "Check the video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        0
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1f86e4c2-85b3-547a-87ba-442baa3b0628",
+                    "leftValue": "={{ $runIndex >= $('Settings').first().json.maxPolls }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "waited too long"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "43523786-a7e0-53ab-9497-3169f0a1d07e",
+                    "leftValue": "={{ ['planning', 'generating', 'rendering'].includes($json.phase) }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "still working"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "892ec75e-7670-5b91-8278-d5e57bb4d15b",
+                    "leftValue": "={{ $json.phase }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "plan_ready"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "plan ready"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "892ec75e-7670-5b91-8278-d5e57bb4d15b",
+                    "leftValue": "={{ $json.phase }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "completed"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "finished"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "892ec75e-7670-5b91-8278-d5e57bb4d15b",
+                    "leftValue": "={{ $json.phase }}",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "rightValue": "needs_input"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "needs an answer"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c2da2cd3-92ef-5b4b-a142-90b01153b91c",
+                    "leftValue": "={{ ['failed', 'cancelled'].includes($json.phase) }}",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "rightValue": ""
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "5ca455de-f27f-5de3-8ef5-b27aeb41465b",
+      "name": "Where is it?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2200,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos/{{ $json.task_id }}/plan",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "51aec49c-2d4e-512d-a8fd-e1d2d1c93f5b",
+      "name": "Read the plan",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        -160
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos/{{ $('Check the video').last().json.task_id }}/quote",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "1b27b5b7-6836-5519-9693-4329eca6d896",
+      "name": "Get the price",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        -160
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate only when the dollar price is known, the balance covers it and it is within Settings > maxUsd.\nconst settings = $('Settings').first().json;\nconst quote = $input.first().json;\nconst video = $('Check the video').last().json;\nconst plan = $('Read the plan').last().json;\nconst cents = (value) => Math.round(Number(value) * 100);\nconst limit = cents(settings.maxUsd);\nconst price = quote.usd === null || quote.usd === undefined ? NaN : cents(quote.usd);\nconst shown = `$${quote.usd} (${quote.credits} credits)`;\n\nlet reason = '';\nif (!(limit > 0)) reason = `Planned for ${shown}. Nothing spent: set maxUsd in Settings, then set Status to Ready.`;\nelse if (!Number.isFinite(price) || (price === 0 && quote.credits > 0)) reason = 'The dollar price is unknown, so the video was not generated.';\nelse if (quote.sufficient !== true) reason = `Your API balance does not cover ${shown}. Top up at https://studio.zebracat.ai/developers, then set Status to Ready.`;\nelse if (price > limit) reason = `${shown} is over your limit of $${settings.maxUsd}. Raise maxUsd or shorten the video, then set Status to Ready.`;\n\nreturn [{ json: { task_id: video.task_id, rev: plan.rev, usd: quote.usd, credits: quote.credits, approved: reason === '', reason } }];\n"
+      },
+      "id": "c5891acb-f236-5b9d-af23-5b12ec28f04c",
+      "name": "Check the price",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "04bb4c73-f052-5a20-8ab7-8050b9278d17",
+              "leftValue": "={{ $json.approved }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d3fd855c-15b9-504b-892d-15206354ce04",
+      "name": "Within your limit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.zebracat.ai/api/v1/public/videos/{{ $json.task_id }}/generate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 60000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "=generate-{{ $json.task_id }}-{{ $json.rev }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ rev: $json.rev }) }}"
+      },
+      "id": "0788ff6b-1275-545f-99ab-99bf812b17bf",
+      "name": "Generate the video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        -160
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "searchMethod": "name",
+        "queryString": "={{ $('Pick the next row').first().json.id }}-{{ $json.task_id }}.mp4",
+        "limit": 1,
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $('Settings').first().json.driveFolderId }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "fa439ec8-7e8a-5227-a974-0436ce9a5e78",
+      "name": "Find the file in Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2440,
+        -160
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8fbfc2a0-1d50-535f-a98b-d906107b0df7",
+              "leftValue": "={{ $json.id }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a2707476-761d-537c-b470-1660b3b72314",
+      "name": "Already in Drive?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Check the video').last().json.video_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 300000
+        }
+      },
+      "id": "f7e9929a-923b-566f-a976-62f381ed273b",
+      "name": "Download the video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2440,
+        160
+      ],
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "name": "={{ $('Pick the next row').first().json.id }}-{{ $('Check the video').last().json.task_id }}.mp4",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Settings').first().json.driveFolderId }}"
+        },
+        "options": {}
+      },
+      "id": "71b45346-70ca-53d8-9dbb-cabeee609d4a",
+      "name": "Save to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2640,
+        160
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "692fd763-24ca-52ff-a6ed-e28ea5c499be",
+              "name": "ID",
+              "value": "={{ $('Pick the next row').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6e7a93c2-7af9-517c-a26b-e6e3087f1c1b",
+              "name": "Status",
+              "value": "Done",
+              "type": "string"
+            },
+            {
+              "id": "022ab8b0-ce15-528b-ba47-379550d6d3ba",
+              "name": "Error",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a9cc5140-c6c2-5aab-85ee-d77f6a884911",
+              "name": "VideoURL",
+              "value": "=https://drive.google.com/file/d/{{ $json.id }}/view",
+              "type": "string"
+            },
+            {
+              "id": "303ae134-6158-5292-87a8-ced708d05ef5",
+              "name": "Job ID",
+              "value": "={{ $('Check the video').last().json.task_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a5489882-0e74-5728-b75c-7c4ab2ca8501",
+              "name": "Updated At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f02cbaa9-1ed3-55d0-ada0-6c20f1b04727",
+      "name": "Result: done",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2840,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "692fd763-24ca-52ff-a6ed-e28ea5c499be",
+              "name": "ID",
+              "value": "={{ $('Pick the next row').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6e7a93c2-7af9-517c-a26b-e6e3087f1c1b",
+              "name": "Status",
+              "value": "Pending",
+              "type": "string"
+            },
+            {
+              "id": "022ab8b0-ce15-528b-ba47-379550d6d3ba",
+              "name": "Error",
+              "value": "Still being made. The next run checks the same job again.",
+              "type": "string"
+            },
+            {
+              "id": "e319a20b-42aa-5fe1-9caa-d4bdfa871a8d",
+              "name": "Job ID",
+              "value": "={{ $('Check the video').last().json.task_id }}",
+              "type": "string"
+            },
+            {
+              "id": "ee0b32e2-802e-5c71-bc1d-8a729506b76c",
+              "name": "Updated At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8c8eeaf6-3f52-5cad-a38f-4e6dd70d9b99",
+      "name": "Result: still being made",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2840,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "692fd763-24ca-52ff-a6ed-e28ea5c499be",
+              "name": "ID",
+              "value": "={{ $('Pick the next row').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6e7a93c2-7af9-517c-a26b-e6e3087f1c1b",
+              "name": "Status",
+              "value": "Needs review",
+              "type": "string"
+            },
+            {
+              "id": "022ab8b0-ce15-528b-ba47-379550d6d3ba",
+              "name": "Error",
+              "value": "=The plan asks: {{ $json.question.question }} Answer it in Zebracat ({{ $json.editor_url }}), then set Status to Ready.",
+              "type": "string"
+            },
+            {
+              "id": "e319a20b-42aa-5fe1-9caa-d4bdfa871a8d",
+              "name": "Job ID",
+              "value": "={{ $('Check the video').last().json.task_id }}",
+              "type": "string"
+            },
+            {
+              "id": "ee0b32e2-802e-5c71-bc1d-8a729506b76c",
+              "name": "Updated At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3197268a-96bc-5668-b0fa-b2ed279f9fde",
+      "name": "Result: needs an answer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2440,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "692fd763-24ca-52ff-a6ed-e28ea5c499be",
+              "name": "ID",
+              "value": "={{ $('Pick the next row').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6e7a93c2-7af9-517c-a26b-e6e3087f1c1b",
+              "name": "Status",
+              "value": "Needs review",
+              "type": "string"
+            },
+            {
+              "id": "022ab8b0-ce15-528b-ba47-379550d6d3ba",
+              "name": "Error",
+              "value": "={{ $json.reason }}",
+              "type": "string"
+            },
+            {
+              "id": "e319a20b-42aa-5fe1-9caa-d4bdfa871a8d",
+              "name": "Job ID",
+              "value": "={{ $json.task_id }}",
+              "type": "string"
+            },
+            {
+              "id": "ee0b32e2-802e-5c71-bc1d-8a729506b76c",
+              "name": "Updated At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "605e46bc-01e7-5c78-844d-d96b0f69551c",
+      "name": "Result: needs review",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1560,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "692fd763-24ca-52ff-a6ed-e28ea5c499be",
+              "name": "ID",
+              "value": "={{ $('Pick the next row').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6e7a93c2-7af9-517c-a26b-e6e3087f1c1b",
+              "name": "Status",
+              "value": "Error",
+              "type": "string"
+            },
+            {
+              "id": "022ab8b0-ce15-528b-ba47-379550d6d3ba",
+              "name": "Error",
+              "value": "=The video {{ $json.phase }}: {{ $json.error ? ($json.error.message || $json.error.code) : 'no reason given' }}",
+              "type": "string"
+            },
+            {
+              "id": "e319a20b-42aa-5fe1-9caa-d4bdfa871a8d",
+              "name": "Job ID",
+              "value": "={{ $('Check the video').last().json.task_id }}",
+              "type": "string"
+            },
+            {
+              "id": "ee0b32e2-802e-5c71-bc1d-8a729506b76c",
+              "name": "Updated At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9dd56f6b-1892-5f8d-9b3e-d1c2c7f25a7d",
+      "name": "Result: failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2640,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "692fd763-24ca-52ff-a6ed-e28ea5c499be",
+              "name": "ID",
+              "value": "={{ $('Pick the next row').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6e7a93c2-7af9-517c-a26b-e6e3087f1c1b",
+              "name": "Status",
+              "value": "Error",
+              "type": "string"
+            },
+            {
+              "id": "022ab8b0-ce15-528b-ba47-379550d6d3ba",
+              "name": "Error",
+              "value": "={{ $json.error && $json.error.message ? $json.error.message : ($json.error || 'The request failed.') }}",
+              "type": "string"
+            },
+            {
+              "id": "1fb49e9e-728c-5b52-87a4-7a084342d148",
+              "name": "Updated At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "83c9cb4f-d1cc-5e0c-b69a-2573d766cd8c",
+      "name": "Result: API error",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1160,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "692fd763-24ca-52ff-a6ed-e28ea5c499be",
+              "name": "ID",
+              "value": "={{ $('Pick the next row').first().json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "6e7a93c2-7af9-517c-a26b-e6e3087f1c1b",
+              "name": "Status",
+              "value": "Error",
+              "type": "string"
+            },
+            {
+              "id": "022ab8b0-ce15-528b-ba47-379550d6d3ba",
+              "name": "Error",
+              "value": "={{ $('Pick the next row').first().json.error }}",
+              "type": "string"
+            },
+            {
+              "id": "1fb49e9e-728c-5b52-87a4-7a084342d148",
+              "name": "Updated At",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "647213d7-91a2-5818-95ee-ff65e5f3628d",
+      "name": "Result: bad input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        520,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Settings').first().json.spreadsheetId }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "={{ $('Settings').first().json.sheetName }}"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Topic",
+              "displayName": "Topic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Language",
+              "displayName": "Language",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DurationSeconds",
+              "displayName": "DurationSeconds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "VideoURL",
+              "displayName": "VideoURL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job ID",
+              "displayName": "Job ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Error",
+              "displayName": "Error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Updated At",
+              "displayName": "Updated At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ee718600-2393-536b-9d32-3f798b830c4d",
+      "name": "Write the result",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3080,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Run once by hand": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every hour (off until you turn it on)": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read the sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the sheet": {
+      "main": [
+        [
+          {
+            "node": "Pick the next row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick the next row": {
+      "main": [
+        [
+          {
+            "node": "Row is valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row is valid?": {
+      "main": [
+        [
+          {
+            "node": "Has a job ID?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: bad input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has a job ID?": {
+      "main": [
+        [
+          {
+            "node": "Remember the job",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark as processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as processing": {
+      "main": [
+        [
+          {
+            "node": "Claim the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claim the row": {
+      "main": [
+        [
+          {
+            "node": "Plan the video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the video": {
+      "main": [
+        [
+          {
+            "node": "Job ID to save",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Job ID to save": {
+      "main": [
+        [
+          {
+            "node": "Save the job ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the job ID": {
+      "main": [
+        [
+          {
+            "node": "Remember the job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remember the job": {
+      "main": [
+        [
+          {
+            "node": "Wait before checking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait before checking": {
+      "main": [
+        [
+          {
+            "node": "Check the video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the video": {
+      "main": [
+        [
+          {
+            "node": "Where is it?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Where is it?": {
+      "main": [
+        [
+          {
+            "node": "Result: still being made",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait before checking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read the plan",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find the file in Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: needs an answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the plan": {
+      "main": [
+        [
+          {
+            "node": "Get the price",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the price": {
+      "main": [
+        [
+          {
+            "node": "Check the price",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the price": {
+      "main": [
+        [
+          {
+            "node": "Within your limit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Within your limit?": {
+      "main": [
+        [
+          {
+            "node": "Generate the video",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: needs review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate the video": {
+      "main": [
+        [
+          {
+            "node": "Wait before checking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the file in Drive": {
+      "main": [
+        [
+          {
+            "node": "Already in Drive?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already in Drive?": {
+      "main": [
+        [
+          {
+            "node": "Result: done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Download the video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download the video": {
+      "main": [
+        [
+          {
+            "node": "Save to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Drive": {
+      "main": [
+        [
+          {
+            "node": "Result: done",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Result: API error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: done": {
+      "main": [
+        [
+          {
+            "node": "Write the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: still being made": {
+      "main": [
+        [
+          {
+            "node": "Write the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: needs an answer": {
+      "main": [
+        [
+          {
+            "node": "Write the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: needs review": {
+      "main": [
+        [
+          {
+            "node": "Write the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: failed": {
+      "main": [
+        [
+          {
+            "node": "Write the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: API error": {
+      "main": [
+        [
+          {
+            "node": "Write the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Result: bad input": {
+      "main": [
+        [
+          {
+            "node": "Write the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

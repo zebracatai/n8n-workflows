@@ -1,0 +1,50 @@
+{
+  "dry_run": true,
+  "valid": true,
+  "quote": {
+    "pool": "api_dollar",
+    "credits": 120,
+    "credit_part": "AIVF",
+    "usd": "0.00",
+    "basis": "estimate",
+    "breakdown": [
+      {
+        "item": "ai_video",
+        "seconds": 30.0,
+        "quality": "quick",
+        "model": "minimax-h3-max",
+        "n_scenes": 6,
+        "per_scene_credits": 20.0,
+        "credits": 120
+      }
+    ],
+    "available": 0.0,
+    "sufficient": false,
+    "why": "About 30 s of AI video at quick quality: 6 scenes of 5 s at 20 credits each. The plan's quote (GET /videos/{task_id}/quote) is the exact number."
+  },
+  "would_create": {
+    "video_type": "idea",
+    "door": "short_prompt",
+    "project_seed": {
+      "director_v2": {
+        "door": "short_prompt",
+        "preset_id": null,
+        "picks": {
+          "audio_mode": null,
+          "media_type": null,
+          "aspect": "vertical",
+          "language": "english",
+          "seconds": 30,
+          "quality": null
+        },
+        "uploads": []
+      },
+      "tier": {}
+    },
+    "brand": {
+      "skip_question": true
+    },
+    "auto_generate": false,
+    "should_render": true
+  }
+}

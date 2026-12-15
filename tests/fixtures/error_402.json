@@ -1,0 +1,13 @@
+{
+  "error": "Your API balance does not cover this call.",
+  "code": "insufficient_balance",
+  "type": "insufficient_funds",
+  "retryable": false,
+  "pool": "api_dollar",
+  "required_usd": "1.50",
+  "available_usd": "0.00",
+  "topup_url": "https://studio.zebracat.ai/developers",
+  "hint": "Top up your API balance on the Developers page.",
+  "docs_url": "https://api.zebracat.ai/docs/guides/errors#insufficient_balance",
+  "request_id": "req_example"
+}

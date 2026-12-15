@@ -1,0 +1,11 @@
+{
+  "pool": "api_dollar",
+  "credits": 150,
+  "credit_part": "AIVF",
+  "usd": "1.50",
+  "basis": "plan",
+  "breakdown": [{"item": "AI video, 30 s", "credits": 150}],
+  "available": 2000,
+  "sufficient": true,
+  "why": "30 seconds of AI video at the balanced quality."
+}

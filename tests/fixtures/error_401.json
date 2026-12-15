@@ -1,0 +1,10 @@
+{
+  "detail": "Authentication failed. Please log in.",
+  "code": "authentication_failed",
+  "error": "Invalid API key.",
+  "type": "authentication",
+  "retryable": false,
+  "hint": "Send X-API-KEY: sk-… or Authorization: Bearer zoa_…; create a key at https://studio.zebracat.ai/developers.",
+  "docs_url": "https://api.zebracat.ai/docs/guides/errors#authentication_failed",
+  "request_id": "req_example"
+}

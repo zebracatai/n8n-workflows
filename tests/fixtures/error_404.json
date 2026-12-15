@@ -1,0 +1,9 @@
+{
+  "error": "Task not found.",
+  "code": "not_found",
+  "field": "task_id",
+  "type": "not_found",
+  "retryable": false,
+  "docs_url": "https://api.zebracat.ai/docs/guides/errors#not_found",
+  "request_id": "req_example"
+}

@@ -1,0 +1,12 @@
+# Settings for the checks only; the workflows are not a package.
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+# tests/ is on the path so the tests can import stub_api.
+src = [".", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

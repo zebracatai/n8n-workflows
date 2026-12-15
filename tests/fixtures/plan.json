@@ -1,0 +1,36 @@
+{
+  "project_id": 25330,
+  "rev": 1,
+  "screenplay": {
+    "title": "How bees make honey",
+    "beats": [
+      {
+        "id": "b1",
+        "words": "Every jar starts with a flower."
+      }
+    ]
+  },
+  "render": {
+    "captions": true
+  },
+  "limits": null,
+  "fidelity": null,
+  "asks": null,
+  "versions": [
+    {
+      "rev": 1,
+      "summary": "First plan"
+    }
+  ],
+  "can_undo": false,
+  "last_diff": null,
+  "source": null,
+  "summary_lines": [
+    "30 s AI video, voice-over"
+  ],
+  "turns": [],
+  "meta": {},
+  "refs": [],
+  "caption_styles": null,
+  "custom_style": null
+}

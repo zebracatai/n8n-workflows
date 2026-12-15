@@ -1,0 +1,17 @@
+{
+  "name": "Create faceless YouTube Shorts from a prompt with Zebracat",
+  "slug": "prompt-to-youtube-short",
+  "version": "0.1.0",
+  "category": "video-generation",
+  "input": "Topic typed into an n8n form",
+  "output": "Vertical narrated video, saved as a draft; optional YouTube post after approval",
+  "integrations": ["Zebracat", "n8n Form", "n8n Data Table", "YouTube (through Zebracat)"],
+  "requires_api_key": true,
+  "automatic_publishing": false,
+  "paid_generation": true,
+  "tested_n8n_versions": [],
+  "imported_n8n_versions": ["3.5.8"],
+  "last_tested": null,
+  "documentation_url": null,
+  "n8n_template_url": null
+}

@@ -1,0 +1,22 @@
+{
+  "email": "you@example.com",
+  "plan": "Free",
+  "plan_name": "Free",
+  "is_paid": false,
+  "active_till": "2027-01-13T00:00:00+00:00",
+  "can": {
+    "clone": false,
+    "swap": false,
+    "motion_graphics": false,
+    "max_seconds": 30.0,
+    "qualities": [
+      "quick"
+    ]
+  },
+  "account_credit": {
+    "limit": 0.0,
+    "used": 0.0,
+    "remaining": 0.0
+  },
+  "api_dollar_balance": "0"
+}

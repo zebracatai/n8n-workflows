@@ -1,0 +1,17 @@
+{
+  "name": "Generate AI videos from Google Sheets and save them to Google Drive with Zebracat",
+  "slug": "google-sheets-to-drive",
+  "version": "0.1.0",
+  "category": "video-generation",
+  "input": "Spreadsheet row",
+  "output": "Video file in Google Drive",
+  "integrations": ["Zebracat", "Google Sheets", "Google Drive"],
+  "requires_api_key": true,
+  "automatic_publishing": false,
+  "paid_generation": true,
+  "tested_n8n_versions": [],
+  "imported_n8n_versions": ["3.5.8"],
+  "last_tested": null,
+  "documentation_url": null,
+  "n8n_template_url": null
+}

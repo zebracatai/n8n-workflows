@@ -1,0 +1,13 @@
+# Changelog
+
+## Unreleased
+
+- Google Sheets to Google Drive: one row per run, resumes a running job, writes the Drive link back by row ID.
+- RSS articles to short videos: one new article per run, the first run records the feed instead of making old
+  articles, a record per article in an n8n Data Table, an optional Slack message.
+- Faceless YouTube Shorts from a prompt: a form with Zebracat's voices and styles, price approval, a playable
+  preview, and posting only after a second approval, `private` by default.
+- All three ship inactive, with `maxUsd` at 0 and posting off, and follow n8n's sticky note guidelines.
+- `scripts/validate_workflows.py` and CI; `tests/n8n_e2e.py` runs the RSS and Shorts workflows in n8n 3.5.8 against
+  an API stand-in.
+- Moved here from `zebracatai/api-examples` (`n8n/`, commit `b5b4cbd`).
