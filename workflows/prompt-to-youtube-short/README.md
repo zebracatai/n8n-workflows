@@ -56,7 +56,7 @@ You do not need to edit any code or build any request.
 7. With `allowPublishing` on, **Publish your Short?** shows the video, the channel, the privacy, the time and the time
    zone, with a title and caption you can edit. *Keep it as a draft* posts nothing.
 
-The form works while you test it (*Test workflow*). Its public address works only after you publish the workflow,
+The form works while you test it (*Execute workflow*). Its public address works only after you publish the workflow,
 and it asks for the Basic Auth username and password. Anyone who has them can request Shorts within `maxUsd`, so
 share them only with people who may spend from your API balance.
 
