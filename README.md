@@ -18,7 +18,7 @@ No code to edit and no request to build: import the file, bind your credentials,
 2. In n8n: **Workflows → Import from File**, and pick a workflow's `workflow.json`.
 3. Add one **Header Auth** credential: Name `X-API-KEY`, Value your key. Bind it to the Zebracat nodes.
 4. Open the **Settings** node. Leave `maxUsd` at `0` for the first run.
-5. Press **Test workflow**. You get the plan and its exact price, and nothing is spent.
+5. Press **Execute workflow**. You get the plan and its exact price, and nothing is spent.
 
 To make videos, set `maxUsd` to the most one video may cost in US dollars. More in
 [getting started](docs/getting-started.md).

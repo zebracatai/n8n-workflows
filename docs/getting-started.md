@@ -21,7 +21,7 @@ on the canvas lists which nodes take it and which other apps need a credential.
 
 ## 4. First run: price only
 
-Open the **Settings** node (the red note marks it) and leave `maxUsd` at `0`. Press **Test workflow**. The run plans
+Open the **Settings** node (the red note marks it) and leave `maxUsd` at `0`. Press **Execute workflow**. The run plans
 one video and saves its exact price, and nothing is spent. Read the price in the place the workflow writes its
 results: the sheet row, the Data Table or the form's last page.
 
