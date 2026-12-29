@@ -171,9 +171,6 @@
                     "option": "AI video"
                   },
                   {
-                    "option": "AI images"
-                  },
-                  {
                     "option": "Stock footage"
                   }
                 ]
@@ -443,7 +440,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// The voice and style lists from Zebracat become two dropdowns. A list that did not load leaves only\n// \"Let Zebracat choose\", so the form still works.\nconst CHOOSE = 'Let Zebracat choose';\nconst voiceAnswer = $('List voices').first().json;\nconst styleAnswer = $('List visual styles').first().json;\nconst voices = (Array.isArray(voiceAnswer.voices) ? voiceAnswer.voices : []).map((voice) => ({\n  id: voice.voice_id,\n  label: `${voice.name} (${[voice.accent, voice.gender].filter(Boolean).join(', ')})`,\n}));\nconst styles = [];\nfor (const [category, list] of Object.entries(styleAnswer)) {\n  if (!Array.isArray(list)) continue;\n  for (const style of list) {\n    if (style && style.id !== undefined && style.is_active !== false) styles.push({ id: style.id, label: `${style.name} (${category})` });\n  }\n}\nconst dropdown = (label, list) => ({\n  fieldLabel: label, fieldType: 'dropdown', requiredField: true, defaultValue: CHOOSE,\n  fieldOptions: { values: [{ option: CHOOSE }, ...list.map((item) => ({ option: item.label }))] },\n});\nreturn [{ json: { voices, styles, fields: [\n  dropdown('Voice', voices),\n  dropdown('Visual style (AI images and AI video)', styles),\n] } }];\n"
+        "jsCode": "// The voice and style lists from Zebracat become two dropdowns. A list that did not load leaves only\n// \"Let Zebracat choose\", so the form still works.\nconst CHOOSE = 'Let Zebracat choose';\nconst voiceAnswer = $('List voices').first().json;\nconst styleAnswer = $('List visual styles').first().json;\nconst voices = (Array.isArray(voiceAnswer.voices) ? voiceAnswer.voices : []).map((voice) => ({\n  id: voice.voice_id,\n  label: `${voice.name} (${[voice.accent, voice.gender].filter(Boolean).join(', ')})`,\n}));\nconst styles = [];\nfor (const [category, list] of Object.entries(styleAnswer)) {\n  if (!Array.isArray(list)) continue;\n  for (const style of list) {\n    if (style && style.id !== undefined && style.is_active !== false) styles.push({ id: style.id, label: `${style.name} (${category})` });\n  }\n}\nconst dropdown = (label, list) => ({\n  fieldLabel: label, fieldType: 'dropdown', requiredField: true, defaultValue: CHOOSE,\n  fieldOptions: { values: [{ option: CHOOSE }, ...list.map((item) => ({ option: item.label }))] },\n});\nreturn [{ json: { voices, styles, fields: [\n  dropdown('Voice', voices),\n  dropdown('Visual style (AI video)', styles),\n] } }];\n"
       },
       "id": "f698fd3a-3c1e-57cb-aac5-7a9d7e35893b",
       "name": "Build the choices",
@@ -465,7 +462,7 @@
         "options": {
           "formTitle": "Voice and style",
           "buttonLabel": "Plan my Short",
-          "formDescription": "The voice reads the script. The style sets the look of AI images and AI video."
+          "formDescription": "The voice reads the script. The style sets the look of AI video."
         }
       },
       "id": "5f49cfa6-5e63-5750-878d-807a7ad1dfd2",
@@ -480,7 +477,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Turns the two form pages into one plan request, or a reason to stop before Zebracat is asked anything.\nconst form = $('Describe your Short').first().json;\nconst picks = $input.first().json;\nconst choices = $('Build the choices').first().json;\nconst text = (value) => (value === undefined || value === null ? '' : String(value).trim());\nconst FOOTAGE = { 'AI video': 'ai_video', 'AI images': 'ai_image_video', 'Stock footage': 'stock' };\n\nconst topic = text(form.topic);\nconst language = text(form.language).toLowerCase() || 'english';\nconst seconds = Number(form.seconds);\nlet error = '';\nif (!topic) error = 'Write what the Short is about.';\nelse if (![15, 30, 45, 60].includes(seconds)) error = 'Pick a length of 15, 30, 45 or 60 seconds.';\n\n// Faceless: a narrator's voice over the footage, nobody on camera. Vertical is the 9:16 Shorts format.\nconst options = { seconds, aspect: 'vertical', language, audio_mode: 'narration' };\nif (FOOTAGE[text(form.footage)]) options.media_type = FOOTAGE[text(form.footage)];\nconst body = { brief: topic, input_kind: 'idea', auto_generate: false, options };\nconst voice = choices.voices.find((item) => item.label === text(picks['Voice']));\nconst style = choices.styles.find((item) => item.label === text(picks['Visual style (AI images and AI video)']));\nif (voice) body.voice_id = voice.id;\nif (style) body.style_id = style.id;\n\nreturn [{ json: { valid: error === '', error, request_id: String($execution.id), topic, body,\n  planKey: `zebracat-short-${$execution.id}` } }];\n"
+        "jsCode": "// Turns the two form pages into one plan request, or a reason to stop before Zebracat is asked anything.\nconst form = $('Describe your Short').first().json;\nconst picks = $input.first().json;\nconst choices = $('Build the choices').first().json;\nconst text = (value) => (value === undefined || value === null ? '' : String(value).trim());\nconst FOOTAGE = { 'AI video': 'ai_video', 'Stock footage': 'stock' };\n\nconst topic = text(form.topic);\nconst language = text(form.language).toLowerCase() || 'english';\nconst seconds = Number(form.seconds);\nlet error = '';\nif (!topic) error = 'Write what the Short is about.';\nelse if (![15, 30, 45, 60].includes(seconds)) error = 'Pick a length of 15, 30, 45 or 60 seconds.';\n\n// Faceless: a narrator's voice over the footage, nobody on camera. Vertical is the 9:16 Shorts format.\nconst options = { seconds, aspect: 'vertical', language, audio_mode: 'narration' };\nif (FOOTAGE[text(form.footage)]) options.media_type = FOOTAGE[text(form.footage)];\nconst body = { brief: topic, input_kind: 'idea', auto_generate: false, options };\nconst voice = choices.voices.find((item) => item.label === text(picks['Voice']));\nconst style = choices.styles.find((item) => item.label === text(picks['Visual style (AI video)']));\nif (voice) body.voice_id = voice.id;\nif (style) body.style_id = style.id;\n\nreturn [{ json: { valid: error === '', error, request_id: String($execution.id), topic, body,\n  planKey: `zebracat-short-${$execution.id}` } }];\n"
       },
       "id": "18a7fe23-6839-562f-be86-8ddcd07d21e3",
       "name": "Check the request",

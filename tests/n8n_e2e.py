@@ -345,7 +345,7 @@ def shorts_scenarios(image):
         "field-0": "Three facts about octopuses",
         "field-1": "english",
         "field-2": "30",
-        "field-3": "AI images",
+        "field-3": "AI video",
     }
     voice_page = {"field-0": "Ava (United Kingdom, female)", "field-1": "Natural (Realistic)"}
 
@@ -381,7 +381,7 @@ def shorts_scenarios(image):
             and plan["options"].get("aspect") == "vertical"
             and plan.get("voice_id") == "zc_gv_ava"
             and plan.get("style_id") == 283
-            and plan["options"].get("media_type") == "ai_image_video"
+            and plan["options"].get("media_type") == "ai_video"
             and plan.get("auto_generate") is False,
             json.dumps(plan),
         )
