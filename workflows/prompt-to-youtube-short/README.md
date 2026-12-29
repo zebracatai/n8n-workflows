@@ -43,7 +43,7 @@ You do not need to edit any code or build any request.
 ## What the form does
 
 1. **Describe your Short**: the topic, the language, the length (15, 30, 45 or 60 seconds) and the footage (let
-   Zebracat choose, AI video, AI images or stock).
+   Zebracat choose, AI video or stock).
 2. **Voice and style**: up to 50 of Zebracat's voices for that language and its visual styles, read from your
    account, or "Let Zebracat choose".
 3. Zebracat makes a plan (free). The video is always vertical (9:16) and narrated.
