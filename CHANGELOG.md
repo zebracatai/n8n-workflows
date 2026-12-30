@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- README and `docs/authentication.md` say why the workflows take an API key only, and what the key spends.
 - Google Sheets to Google Drive: one row per run, resumes a running job, writes the Drive link back by row ID.
 - RSS articles to short videos: one new article per run, the first run records the feed instead of making old
   articles, a record per article in an n8n Data Table, an optional Slack message.

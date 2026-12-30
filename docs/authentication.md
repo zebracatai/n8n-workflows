@@ -8,6 +8,9 @@ The workflows call the Zebracat public API, `https://api.zebracat.ai/api/v1/publ
 | Name | `X-API-KEY` |
 | Value | your key, `sk-…`, from https://studio.zebracat.ai/developers |
 
+It is a key and not your Zebracat account because the workflows run on a schedule, with nobody there to sign in in a
+browser.
+
 - The key pays from your API dollar balance. Plan credits are not used.
 - Only nodes that call `api.zebracat.ai` carry the credential. Downloading a finished video sends no credential, and
   CI checks this.
