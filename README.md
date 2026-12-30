@@ -23,6 +23,12 @@ No code to edit and no request to build: import the file, bind your credentials,
 To make videos, set `maxUsd` to the most one video may cost in US dollars. More in
 [getting started](docs/getting-started.md).
 
+## Sign in
+
+The workflows sign in with an API key only: n8n runs them on a schedule, with nobody there to sign in in a browser.
+The key goes in one Header Auth credential and spends your API dollar balance, not your plan's credits. See
+[authentication](docs/authentication.md).
+
 ## How the workflows keep your money and your channels safe
 
 - **Price first.** Every video is planned (free), then priced from the plan's quote. It is generated only when the
