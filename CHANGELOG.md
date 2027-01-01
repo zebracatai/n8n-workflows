@@ -11,4 +11,7 @@
 - All three ship inactive, with `maxUsd` at 0 and posting off, and follow n8n's sticky note guidelines.
 - `scripts/validate_workflows.py` and CI; `tests/n8n_e2e.py` runs the RSS and Shorts workflows in n8n 3.5.8 against
   an API stand-in.
+- `tests/n8n_e2e.py` also runs on newer n8n (checked on 3.7.9): it waits until n8n has registered the trigger, two runs
+  can go side by side, and a server that does not start is removed.
+- RSS articles to short videos: the overview note says what the first run does as shipped (it plans the newest article).
 - Moved here from `zebracatai/api-examples` (`n8n/`, commit `b5b4cbd`).
