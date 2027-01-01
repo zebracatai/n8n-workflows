@@ -87,12 +87,27 @@ def free_port():
         return sock.getsockname()[1]
 
 
+def open_trigger(url, timeout, register_within=60):
+    """Opens a trigger's URL. n8n reports itself healthy before it has registered the triggers, and answers 404 until
+    then without starting a run, so a 404 is asked again."""
+    deadline = time.time() + register_within
+    while True:
+        try:
+            return urllib.request.urlopen(url, timeout=timeout)
+        except urllib.error.HTTPError as error:
+            if error.code != 404 or time.time() >= deadline:
+                raise
+            error.close()
+            time.sleep(1)
+
+
 class N8n:
     """A throwaway n8n server in Docker, used as a context manager so the container is always removed."""
 
     def __init__(self, image, work, workflow):
         self.image, self.work, self.workflow = image, work, workflow
-        self.port, self.name = free_port(), f"zebracat-e2e-{uuid.uuid4().hex[:8]}"
+        self.port, self.broker_port = free_port(), free_port()
+        self.name = f"zebracat-e2e-{uuid.uuid4().hex[:8]}"
         (work / "data").mkdir()
         (work / "data").chmod(0o777)
 
@@ -106,6 +121,8 @@ class N8n:
             "N8N_DIAGNOSTICS_ENABLED=false",
             "-e",
             f"N8N_PORT={self.port}",
+            "-e",
+            f"N8N_RUNNERS_BROKER_PORT={self.broker_port}",
             "-v",
             f"{self.work / 'data'}:/home/node/.n8n",
             "-v",
@@ -132,7 +149,9 @@ class N8n:
                         return self
             except (urllib.error.URLError, ConnectionError, OSError):
                 time.sleep(2)
-        raise SystemExit("n8n did not start: " + self.logs())
+        logs = self.logs()
+        self.__exit__()  # Python skips it when __enter__ raises
+        raise SystemExit("n8n did not start: " + logs)
 
     def __exit__(self, *exc):
         subprocess.run(["docker", "rm", "-f", self.name], capture_output=True)
@@ -160,7 +179,7 @@ class N8n:
     def execute(self):
         """One run of the workflow; (finished without an error, detail)."""
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/webhook/{HOOK}", timeout=600) as answer:
+            with open_trigger(f"http://127.0.0.1:{self.port}/webhook/{HOOK}", timeout=600) as answer:
                 return answer.status == 200, ""
         except urllib.error.HTTPError as error:
             return False, f"HTTP {error.code}: {error.read()[:400]!r} | {self.logs()[-1200:]}"
@@ -305,7 +324,8 @@ class FormRun:
         return f"{head}/n8n-execution-status?{query}"
 
     def start(self, values):
-        page = self._get(self.base + "/form/zebracat-youtube-short")
+        with open_trigger(self.base + "/form/zebracat-youtube-short", timeout=60) as answer:
+            page = answer.read().decode()
         answer = json.loads(self._post(self.base + "/form/zebracat-youtube-short", values, page))
         self.waiting = answer["formWaitingUrl"].replace("http://localhost:", "http://127.0.0.1:")
         return self.next_page()
